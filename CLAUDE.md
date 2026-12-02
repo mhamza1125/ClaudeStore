@@ -57,6 +57,7 @@ there is no `.env.testing`, no `DB_*` in the OS environment and no `bootstrap/ca
 | Business time zone | `app/Support/BusinessTime.php` | docs/ENV.md (`BUSINESS_TIMEZONE`) |
 | Hosting, cron, headers | `app/Services/SystemHealth.php`, `app/Http/Middleware/SecurityHeaders.php` | docs/HOSTINGER.md |
 | SEO (sitemap, redirects) | `app/Http/Controllers/SeoController.php`, `ProductController.php` | docs/DESIGN.md §8 |
+| Product inbox (photos → drafts) | `.claude/skills/add-products`, `ProductDraftController`, `PushProductDrafts` | docs/PRODUCT_INBOX.md |
 | Env variables | `config/*.php` | docs/ENV.md |
 | Decisions / open questions | — | docs/DECISIONS.md / docs/AUDIT_QUESTIONS.md |
 | Owner to-dos | — | docs/OWNER_ACTIONS.md |

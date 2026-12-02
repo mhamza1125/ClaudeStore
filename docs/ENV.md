@@ -80,6 +80,13 @@ runtime in Admin → Settings, which takes precedence over the env default.
 | `IMAGE_PROVIDER` | null | `null` (manual workflow) or `removebg` |
 | `REMOVEBG_API_KEY` | — | Required for `removebg` |
 
+## Product inbox (docs/PRODUCT_INBOX.md)
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `PRODUCT_IMPORT_TOKEN` | — | Shared secret, at least 32 characters. On the live site it switches `POST /api/product-drafts` on (unset = off); on the owner's PC it authenticates `products:push-drafts`. Same value in both places |
+| `PRODUCT_IMPORT_URL` | — | Owner's PC only: the live site's base URL, `https://…` |
+
 ## Website chatbot
 
 | Variable | Default | Notes |

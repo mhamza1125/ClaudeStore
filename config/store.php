@@ -121,4 +121,14 @@ return [
         'max_dimension' => 2000,
         'quality' => 82,
     ],
+
+    // Product inbox workflow (docs/PRODUCT_INBOX.md).
+    'product_import' => [
+        // Shared secret (≥ 32 chars). On the live site it switches POST /api/product-drafts on;
+        // on the computer that runs `products:push-drafts` it authenticates the upload.
+        'token' => env('PRODUCT_IMPORT_TOKEN'),
+        // Where `products:push-drafts` sends drafts, e.g. https://leamate.com (no trailing path).
+        'url' => env('PRODUCT_IMPORT_URL'),
+        'inbox' => base_path('product-inbox'),
+    ],
 ];
