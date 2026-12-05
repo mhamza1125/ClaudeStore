@@ -13,8 +13,6 @@
    tick "Upload as draft for review" for retouched or AI-generated images.
 5. Staff can approve, reject, reorder, re-assign to a variant, edit alt text, or delete. Deleting
    an uploaded image also deletes its private original.
-6. Products created from the product inbox (docs/PRODUCT_INBOX.md) arrive with their images
-   through the same pipeline; edited images arrive as drafts for review.
 
 ## Protection
 

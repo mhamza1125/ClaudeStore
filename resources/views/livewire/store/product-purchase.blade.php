@@ -1,30 +1,42 @@
 <div class="grid gap-10 lg:grid-cols-12 lg:gap-14">
     {{-- Gallery --}}
-    <div class="lg:col-span-7" wire:key="gallery-{{ $variant?->id ?? 'all' }}">
+    <div class="min-w-0 lg:col-span-7" wire:key="gallery-{{ $variant?->id ?? 'all' }}">
         @if ($images->isNotEmpty())
             {{-- Images come from the protected media route; the centred watermark is either in the
                  served copy or laid over it by <x-image-watermark> (App\Images\ProtectedImages::mode()). --}}
-            <div x-data="gallery({{ $images->count() }})" @keydown.arrow-right.prevent="go(active + 1)" @keydown.arrow-left.prevent="go(active - 1)" @keydown.escape.window="zoom = false" class="flex flex-col-reverse gap-4 sm:flex-row" data-protected>
-                <div class="flex gap-3 overflow-x-auto sm:w-20 sm:flex-col" role="tablist" aria-label="Product images">
-                    @foreach ($images as $i => $img)
-                        <button type="button" role="tab" :aria-selected="active === {{ $i }}" @click="go({{ $i }})"
-                                class="relative shrink-0 overflow-hidden rounded-md border-2 transition" :class="active === {{ $i }} ? 'border-accent' : 'border-transparent opacity-65 hover:opacity-100'">
-                            <img src="{{ $img->url('thumb') }}" alt="{{ $img->view_type?->label() ?? 'Image '.($i + 1) }}" class="protected-img h-20 w-16 object-cover" loading="lazy" draggable="false">
-                            <x-image-watermark size="xs"/>
-                        </button>
-                    @endforeach
+            {{-- Layout: the main image sits in a fixed square frame and is shown whole (object-contain), so
+                 portrait and landscape photos never crop or push the page sideways. On sm+ the thumbnail rail
+                 is absolutely filled into its grid cell, so its height is the main image's height and it
+                 scrolls on its own; on phones it is a horizontal strip under the image. --}}
+            <div x-data="gallery({{ $images->count() }})" @keydown.arrow-right.prevent="go(active + 1)" @keydown.arrow-left.prevent="go(active - 1)" @keydown.escape.window="zoom = false"
+                 class="flex min-w-0 flex-col-reverse gap-3 sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-4" data-protected data-testid="product-gallery">
+                <div class="relative min-w-0">
+                    <div x-ref="rail" class="flex gap-2 overflow-x-auto overscroll-contain pb-1 sm:absolute sm:inset-0 sm:flex-col sm:overflow-y-auto sm:overflow-x-hidden sm:pb-0 sm:pr-1" role="tablist" aria-label="Product images" data-testid="gallery-thumbs">
+                        @foreach ($images as $i => $img)
+                            <button type="button" role="tab" :aria-selected="active === {{ $i }}" @click="go({{ $i }})" data-index="{{ $i }}"
+                                    class="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 bg-surface transition sm:h-[4.25rem] sm:w-full" :class="active === {{ $i }} ? 'border-accent' : 'border-border opacity-70 hover:opacity-100'">
+                                <img src="{{ $img->url('thumb') }}" alt="{{ $img->view_type?->label() ?? 'Image '.($i + 1) }}" class="protected-img h-full w-full object-contain" loading="lazy" draggable="false">
+                                <x-image-watermark size="xs"/>
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
-                <div class="relative flex-1 overflow-hidden rounded-xl bg-elevated" tabindex="0" aria-roledescription="carousel" aria-label="Product images, use arrow keys">
+                <div class="relative aspect-square min-w-0 overflow-hidden rounded-xl border border-border bg-surface" tabindex="0" aria-roledescription="carousel" aria-label="Product images, use arrow keys">
                     @foreach ($images as $i => $img)
-                        <figure x-show="active === {{ $i }}" @if ($i > 0) x-cloak @endif>
+                        <figure x-show="active === {{ $i }}" @if ($i > 0) x-cloak @endif class="absolute inset-0">
                             <img src="{{ $img->url('card') }}" srcset="{{ $img->url('card') }} 800w, {{ $img->url('large') }} 1600w" sizes="(min-width: 1024px) 50vw, 100vw"
-                                 alt="{{ $img->alt ?: $product->name.($img->view_type ? ' — '.$img->view_type->label() : '') }}" class="protected-img aspect-[4/5] w-full cursor-zoom-in object-cover" draggable="false"
-                                 @click="open({{ $i }})" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif width="800" height="1000">
+                                 alt="{{ $img->alt ?: $product->name.($img->view_type ? ' — '.$img->view_type->label() : '') }}" class="protected-img h-full w-full cursor-zoom-in object-contain" draggable="false"
+                                 @click="open({{ $i }})" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif width="800" height="800">
                             @if ($img->view_type)<figcaption class="absolute bottom-4 left-4 z-[2]"><x-badge class="bg-surface/95 shadow-sm backdrop-blur">{{ $img->view_type->label() }}</x-badge></figcaption>@endif
                         </figure>
                     @endforeach
                     <x-image-watermark size="lg"/>
                     <button type="button" @click="open(active)" class="absolute right-4 top-4 z-[2] flex h-10 w-10 items-center justify-center rounded-full bg-surface/95 shadow-md backdrop-blur transition hover:text-accent" aria-label="Zoom image"><x-icon name="search" class="h-4 w-4"/></button>
+                    @if ($images->count() > 1)
+                        <button type="button" @click="go(active - 1)" class="absolute left-3 top-1/2 z-[2] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 shadow-md backdrop-blur transition hover:text-accent" aria-label="Previous image"><x-icon name="chevron-left" class="h-5 w-5"/></button>
+                        <button type="button" @click="go(active + 1)" class="absolute right-3 top-1/2 z-[2] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 shadow-md backdrop-blur transition hover:text-accent" aria-label="Next image"><x-icon name="chevron-right" class="h-5 w-5"/></button>
+                        <span class="absolute bottom-4 right-4 z-[2] rounded-full bg-surface/95 px-2.5 py-1 text-xs font-medium tabular-nums shadow-sm backdrop-blur" aria-live="polite"><span x-text="active + 1">1</span> / {{ $images->count() }}</span>
+                    @endif
                 </div>
 
                 {{-- Zoom view: the large watermarked rendition, loaded only when opened. --}}
@@ -46,12 +58,12 @@
                 </template>
             </div>
         @else
-            <div class="flex aspect-[4/5] items-center justify-center rounded-xl bg-elevated text-muted"><x-icon name="image" class="h-12 w-12"/><span class="sr-only">No image available</span></div>
+            <div class="flex aspect-square items-center justify-center rounded-xl bg-elevated text-muted"><x-icon name="image" class="h-12 w-12"/><span class="sr-only">No image available</span></div>
         @endif
     </div>
 
     {{-- Purchase panel --}}
-    <div class="lg:col-span-5">
+    <div class="min-w-0 lg:col-span-5">
         <div class="lg:sticky lg:top-28">
             @if ($product->category)<p class="eyebrow mb-4"><a href="{{ route('catalog.category', $product->category) }}" class="hover:underline">{{ $product->category->name }}</a></p>@endif
             <h1 class="text-[2.25rem] leading-[1.04] sm:text-5xl" style="letter-spacing:-0.03em">{{ $product->name }}</h1>

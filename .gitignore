@@ -27,8 +27,5 @@ Notes.md
 *.local.md
 docs/AUDIT*.md
 docs/CLEANUP_REPORT_*.md
-# Product inbox: only the instructions are tracked; photos, drafts and done folders stay local
-/product-inbox/*
-!/product-inbox/README.md
-!/product-inbox/defaults.md
-!/product-inbox/_template/
+# Owner's local product photo folders: never committed
+/product-inbox/

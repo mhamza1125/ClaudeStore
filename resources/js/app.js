@@ -13,8 +13,22 @@ Alpine.data('gallery', (count) => ({
     active: 0,
     count,
     zoom: false,
+    init() { this.$watch('active', () => this.reveal()); },
     go(i) { this.active = (i + this.count) % this.count; },
     open(i) { this.active = i; this.zoom = true; },
+    // Scroll only the thumbnail rail (never the page) so the active thumbnail is in view.
+    reveal() {
+        const rail = this.$refs.rail;
+        const thumb = rail?.querySelector(`[data-index="${this.active}"]`);
+        if (!thumb) return;
+        const vertical = rail.scrollHeight > rail.clientHeight;
+        const [pos, size, view, at] = vertical
+            ? [thumb.offsetTop, thumb.offsetHeight, rail.clientHeight, rail.scrollTop]
+            : [thumb.offsetLeft, thumb.offsetWidth, rail.clientWidth, rail.scrollLeft];
+        if (pos >= at && pos + size <= at + view) return;
+        const target = pos - (view - size) / 2;
+        rail.scrollTo({ [vertical ? 'top' : 'left']: target, behavior: 'smooth' });
+    },
 }));
 
 // Image protection (deterrent only — screenshots and dev tools can't be blocked): no context

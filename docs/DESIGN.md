@@ -89,7 +89,9 @@ fade-up on scroll; image zoom on card hover; arrow nudges on CTAs. All of it is 
   sheet → testimonials (only if real ones exist). Each section uses a different layout on purpose.
 - **Footer:** site-wide quote CTA (hidden on focused flows: sign-in, quote form, portal).
 - **Catalogue:** light header with breadcrumbs, collection chips, then a sticky filter card.
-- **Product:** gallery + purchase panel (walnut "Add to Quote"); description + spec-sheet card.
+- **Product:** gallery + purchase panel (walnut "Add to Quote"); description + spec-sheet card. Gallery:
+  square frame, whole photo (`object-contain`, never cropped); thumbnail rail beside it (below on phones)
+  matched to the frame height and scrolling on its own; prev/next and an "n / total" counter.
 - **Admin:** same tokens and type, denser layout, no marketing elements. Page titles in Fraunces,
   everything else in sans.
 
