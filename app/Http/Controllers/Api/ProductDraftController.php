@@ -13,26 +13,23 @@ use Illuminate\Validation\Rule;
 
 /**
  * Receives drafts from the product inbox workflow (docs/PRODUCT_INBOX.md).
- * Off unless PRODUCT_IMPORT_TOKEN is set (at least 32 characters). Creates new draft
- * products only: an existing SKU is reported back and never touched.
+ * Creates new products only: an existing SKU is reported back and never touched. Draft by
+ * default; published when the request says "publish" (owner decision 2026-12-05).
  */
 class ProductDraftController extends Controller
 {
-    public const MIN_TOKEN_LENGTH = 32;
-
     public function store(Request $request, ProductDraftImport $import): JsonResponse
     {
-        $token = (string) config('store.product_import.token');
-        abort_if(strlen($token) < self::MIN_TOKEN_LENGTH, 404);
-        if (! hash_equals($token, (string) $request->bearerToken())) {
-            return response()->json(['message' => 'Unauthorised.'], 401);
-        }
-
+        // Token checked by VerifyProductImportToken (routes/api.php).
         $money = ['nullable', 'regex:/^\d{1,9}(\.\d{1,2})?$/'];
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]+$/'],
             'name' => ['required', 'string', 'max:255'],
-            'category_slug' => ['required', Rule::exists('categories', 'slug')],
+            // An unknown category is created only when its name is given (create-only, never edited).
+            'category_slug' => ['required', 'alpha_dash', 'max:255', Rule::when(! $request->filled('category_name'), [Rule::exists('categories', 'slug')])],
+            'category_name' => ['nullable', 'string', 'max:255'],
+            'category_parent_slug' => ['nullable', Rule::exists('categories', 'slug')],
+            'publish' => ['nullable', 'boolean'],
             'product_code' => ['nullable', 'string', 'max:64'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:20000'],

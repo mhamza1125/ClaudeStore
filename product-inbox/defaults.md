@@ -26,7 +26,8 @@ COLOUR: BLK, BRN, TAN, DBR (dark brown), CGN (cognac), NVY, BRG (burgundy), GRY,
 | bag | `business-bags`, `laptop-bags`, `messenger-bags`, `duffel-bags`, `weekend-overnight-bags` (or `leather-bags`) |
 | belt | `formal-belts`, `casual-belts`, `cowhide-belts`, `reversible-belts` (or `leather-belts`) |
 | wallet | `bifold-wallets`, `trifold-wallets`, `long-wallets`, `card-holders` (or `leather-wallets`) |
-| accessory | `leather-keychains`, `leather-bracelets`, `leather-organizers` (or `leather-accessories`) |
+| accessory | `leather-keychains`, `leather-bracelets`, `leather-organizers`, `leather-watch-straps`, `cowhide-placemats` (or `leather-accessories`) |
+| rug | `cowhide-rugs` |
 
 If you add a category in Admin → Categories, add its slug here too.
 

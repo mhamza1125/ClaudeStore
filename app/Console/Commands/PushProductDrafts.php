@@ -18,15 +18,18 @@ class PushProductDrafts extends Command
         {--only= : Push just this folder name}
         {--dry-run : Check the drafts and show what would be sent, without sending}';
 
-    protected $description = 'Upload finished product-inbox drafts to the live site as draft products';
+    protected $description = 'Upload finished product-inbox folders to the live site (new products, or new photos for existing ones)';
 
     /** draft.json keys sent to the site. Anything else (keywords, research notes) stays local. */
     private const FIELDS = [
         'sku', 'name', 'category_slug', 'product_code', 'short_description', 'description', 'material', 'leather_type',
         'dimensions', 'hardware', 'finishing', 'packaging', 'lead_time', 'meta_title', 'meta_description', 'base_price',
         'moq', 'order_multiple', 'availability', 'price_on_request', 'customizable', 'price_tiers', 'specifications',
-        'reviewer_notes',
+        'reviewer_notes', 'publish', 'category_name', 'category_parent_slug',
     ];
+
+    /** Sent when draft.json has "update_slug" (new photos / temporary price for an existing product). */
+    private const UPDATE_FIELDS = ['replace_images', 'base_price', 'price_tiers', 'reviewer_notes'];
 
     public function handle(): int
     {
@@ -73,8 +76,12 @@ class PushProductDrafts extends Command
                 continue;
             }
 
+            $update = $fields['update_slug'] ?? null;
+            unset($fields['update_slug']);
+            $label = $update ? "update of {$update}" : "{$fields['sku']} \"{$fields['name']}\"";
+
             if ($this->option('dry-run')) {
-                $this->line("{$name}: OK. Would send {$fields['sku']} \"{$fields['name']}\" with ".count($files).' image(s).');
+                $this->line("{$name}: OK. Would send {$label} with ".count($files).' image(s).');
 
                 continue;
             }
@@ -84,7 +91,8 @@ class PushProductDrafts extends Command
                 foreach ($files as $key => $path) {
                     $request = $request->attach($key, File::get($path), basename($path));
                 }
-                $response = $request->post($base.'/api/product-drafts', $this->flatten($fields));
+                $endpoint = $update ? '/api/product-updates/'.rawurlencode($update) : '/api/product-drafts';
+                $response = $request->post($base.$endpoint, $this->flatten($fields));
             } catch (Throwable $e) {
                 $this->error("{$name}: could not reach the site ({$e->getMessage()}).");
                 $failed++;
@@ -92,9 +100,9 @@ class PushProductDrafts extends Command
                 continue;
             }
 
-            if ($response->status() === 201) {
+            if ($response->status() === 201 || ($update && $response->status() === 200)) {
                 File::put($dir.'/pushed.json', json_encode([
-                    'product_id' => $response->json('id'), 'sku' => $response->json('sku'),
+                    'product_id' => $response->json('id'), 'sku' => $response->json('sku'), 'status' => $response->json('status'),
                     'edit_url' => $response->json('edit_url'), 'pushed_at' => now()->toIso8601String(),
                 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
                 File::ensureDirectoryExists($inbox.'/_done');
@@ -103,7 +111,11 @@ class PushProductDrafts extends Command
                     $target .= '-'.now()->format('Ymd-His');
                 }
                 File::moveDirectory($dir, $target);
-                $this->info("{$name}: draft created. Review and publish: ".$response->json('edit_url'));
+                $this->info(match (true) {
+                    (bool) $update => "{$name}: updated, ".$response->json('images_added').' photo(s) added, '.$response->json('images_hidden').' old photo(s) hidden: '.$response->json('url'),
+                    $response->json('status') === 'published' => "{$name}: published. Edit: ".$response->json('edit_url'),
+                    default => "{$name}: draft created. Review and publish: ".$response->json('edit_url'),
+                });
             } elseif ($response->status() === 409) {
                 $this->warn("{$name}: SKU {$fields['sku']} already exists on the site. Nothing was changed. Use a new SKU in draft.json.");
                 $failed++;
@@ -129,13 +141,14 @@ class PushProductDrafts extends Command
         if (! is_array($draft)) {
             throw new \InvalidArgumentException('draft.json is not valid JSON.');
         }
-        foreach (['sku', 'name', 'category_slug'] as $required) {
+        $update = filled($draft['update_slug'] ?? null);
+        foreach ($update ? ['update_slug'] : ['sku', 'name', 'category_slug'] as $required) {
             if (blank($draft[$required] ?? null)) {
                 throw new \InvalidArgumentException("draft.json is missing \"{$required}\".");
             }
         }
 
-        $fields = array_intersect_key($draft, array_flip(self::FIELDS));
+        $fields = array_intersect_key($draft, array_flip($update ? [...self::UPDATE_FIELDS, 'update_slug'] : self::FIELDS));
         $files = [];
         $root = realpath($dir);
         foreach (array_values((array) ($draft['images'] ?? [])) as $i => $img) {

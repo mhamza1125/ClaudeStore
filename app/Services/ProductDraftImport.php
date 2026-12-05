@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Creates ONE new draft product from a product-inbox draft (docs/PRODUCT_INBOX.md).
- * Create-only: it never updates, publishes or deletes an existing product. The caller
+ * Creates ONE new product (draft, or published on request) from a product-inbox draft
+ * (docs/PRODUCT_INBOX.md). Create-only: it never updates or deletes an existing product or category. The caller
  * has already validated the payload and checked that the SKU is free.
  */
 class ProductDraftImport
@@ -33,11 +33,12 @@ class ProductDraftImport
         $stored = [];
         try {
             return DB::transaction(function () use ($data, &$stored) {
+                $publish = filter_var($data['publish'] ?? false, FILTER_VALIDATE_BOOLEAN);
                 $product = Product::create([
                     ...collect($data)->only(self::TEXT_FIELDS)->filter(fn ($v) => $v !== null && $v !== '')->all(),
                     'sku' => $data['sku'],
                     'slug' => $this->uniqueSlug($data['name']),
-                    'category_id' => Category::query()->where('slug', $data['category_slug'])->value('id'),
+                    'category_id' => $this->category($data)->id,
                     'base_price_cents' => Money::parse((string) ($data['base_price'] ?? '')),
                     'moq' => (int) ($data['moq'] ?? 1),
                     'order_multiple' => (int) ($data['order_multiple'] ?? 1),
@@ -47,8 +48,9 @@ class ProductDraftImport
                     'quote_enabled' => true,
                     'public_pricing' => true,
                     'specifications' => array_values($data['specifications'] ?? []) ?: null,
-                    'status' => 'draft', // never published from here: a person reviews and publishes
-                    'published_at' => null,
+                    // Draft unless the owner asked to publish directly ("publish": true).
+                    'status' => $publish ? 'published' : 'draft',
+                    'published_at' => $publish ? now() : null,
                 ]);
 
                 if ($tiers = $data['price_tiers'] ?? []) {
@@ -77,7 +79,7 @@ class ProductDraftImport
                     $stored[] = $image->fresh()->path;
                 }
 
-                AuditLogger::log('product.draft_imported', $product, trim("Draft {$product->sku} created by the product inbox workflow. ".Str::limit((string) ($data['reviewer_notes'] ?? ''), 2000)));
+                AuditLogger::log('product.draft_imported', $product, trim(ucfirst($product->status)." {$product->sku} created by the product inbox workflow. ".Str::limit((string) ($data['reviewer_notes'] ?? ''), 2000)));
 
                 return $product;
             });
@@ -88,6 +90,17 @@ class ProductDraftImport
             }
             throw $e;
         }
+    }
+
+    /** The category by slug; created (active, under its parent) only if it does not exist yet. Never edited. */
+    private function category(array $data): Category
+    {
+        return Category::query()->firstOrCreate(['slug' => $data['category_slug']], [
+            'name' => $data['category_name'] ?? Str::headline($data['category_slug']),
+            'parent_id' => filled($data['category_parent_slug'] ?? null) ? Category::query()->where('slug', $data['category_parent_slug'])->value('id') : null,
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
     }
 
     private function uniqueSlug(string $name): string

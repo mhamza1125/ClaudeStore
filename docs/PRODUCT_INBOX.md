@@ -1,9 +1,10 @@
-# Product inbox (photos → researched draft products)
+# Product inbox (photos → researched products on the live site)
 
 The owner drops photos into `product-inbox/<folder>/` and runs `/add-products` in Claude Code
 (VS Code). Claude looks at the photos, researches similar products, writes the title, copy,
-specs, SEO fields and starting price/MOQ, and uploads the result to the live site as a
-**draft**. A person reviews and publishes it in Admin → Products.
+specs, SEO fields and starting price/MOQ, and uploads the result to the live site: as a
+**draft** for review by default, or **published** when the owner asks for that. It can also put
+new photos on an existing product (see "Updating an existing product").
 
 How to use it: `product-inbox/README.md`. Standing rules (voice, SKUs, categories, pricing,
 image style): `product-inbox/defaults.md`. Claude's steps: `.claude/skills/add-products/SKILL.md`.
@@ -17,19 +18,23 @@ product-inbox/brown-belt/  photos + product.md (owner)
 draft.json + research.md + final/01-front.jpg …
       │  php artisan products:push-drafts  (HTTPS, bearer token)
       ▼
-POST /api/product-drafts on the live site → new product, status "draft"
-      │  owner reviews in Admin → Products, approves images, clicks Publish
+POST /api/product-drafts on the live site → new product, "draft" (or "published" with "publish": true)
+      │  owner reviews in Admin → Products (and publishes, if it is a draft)
       ▼
 live product
+
+draft.json with "update_slug"  →  POST /api/product-updates/{slug}  →  new photos on that product
 ```
 
 ## Safety
 
-- The endpoint is **off** (404) unless `PRODUCT_IMPORT_TOKEN` (≥ 32 characters) is set on the
-  site. A wrong or missing token gets 401. It is rate-limited to 20 requests per minute.
-- **Create-only.** It creates one new product per call, always `status = draft`, never published.
-  If the SKU already exists (product or variant) it answers 409 and changes nothing. It never
-  updates or deletes anything.
+- Both endpoints are **off** (404) unless `PRODUCT_IMPORT_TOKEN` (≥ 32 characters) is set on the
+  site. A wrong or missing token gets 401. They are rate-limited to 20 requests per minute.
+- **New products are create-only.** One new product per call, `draft` unless the request has
+  `"publish": true` (owner decision D11, docs/DECISIONS.md). If the SKU already exists (product
+  or variant) it answers 409 and changes nothing.
+- **A missing category is created** when `category_name` is given (active, under
+  `category_parent_slug`). An existing category is used as it is and never edited.
 - The whole product is created in one transaction. If any image fails, nothing is kept.
 - Images go through the normal pipeline (docs/IMAGES.md): private original, WebP display copy.
   Images marked `edited` (background removed, retouched) arrive as **pending review** and need
@@ -40,6 +45,21 @@ live product
 - `keywords` and research notes stay in the folder. The site has no keywords field, and search
   engines ignore meta keywords; the keywords are used in the title, description and alt text instead.
 
+## Updating an existing product
+
+A folder whose `draft.json` has `"update_slug": "<product slug>"` goes to
+`POST /api/product-updates/{slug}` (decision D11). It may only:
+
+- add photos (at least one, up to 10 per call; unedited photos are approved at once);
+- with `"replace_images": true`, **hide** the product's previously approved photos. They are
+  marked `rejected`, never deleted, and can be approved again in Admin → Products → Images;
+- set `base_price` and standard `price_tiers` (temporary prices).
+
+It never changes the name, slug, status, description or anything else. Everything happens in one
+transaction, and the audit log (`product.images_replaced`) keeps the hidden photo IDs and the old
+prices. Fields sent: `update_slug`, `replace_images`, `base_price`, `price_tiers`,
+`reviewer_notes`, `images`.
+
 ## Setup (once)
 
 1. Generate a token on your PC: `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"` (64 characters).
@@ -47,7 +67,8 @@ live product
    if config is cached (docs/HOSTINGER.md).
 3. **Your PC** (project `.env`): the same `PRODUCT_IMPORT_TOKEN=<token>` and
    `PRODUCT_IMPORT_URL=https://<live domain>`.
-4. Deploy the code (commit, push, `git pull` on Hostinger). No migration is needed.
+4. Deploy the code with the normal deploy steps (docs/HOSTINGER.md §6). The product inbox adds
+   no migration, but run the steps in full: a site that is behind `main` may need earlier ones.
 5. Test with one product: `php artisan products:push-drafts --dry-run`, then without `--dry-run`.
 
 To switch the endpoint off, remove `PRODUCT_IMPORT_TOKEN` from the live `.env`. To rotate the

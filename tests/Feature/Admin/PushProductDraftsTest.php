@@ -79,6 +79,42 @@ class PushProductDraftsTest extends TestCase
         $this->assertSame(7, $receipt['product_id']);
     }
 
+    public function test_publish_and_new_category_fields_are_sent(): void
+    {
+        Http::fake(['*' => Http::response(['id' => 8, 'sku' => 'LM-BLT-TEST', 'status' => 'published', 'edit_url' => 'https://shop.example.com/admin/products/8/edit'], 201)]);
+        $this->makeDraft('strap', ['publish' => true, 'category_slug' => 'leather-watch-straps', 'category_name' => 'Leather Watch Straps', 'category_parent_slug' => 'leather-accessories']);
+
+        $this->artisan('products:push-drafts')->expectsOutputToContain('published')->assertSuccessful();
+
+        Http::assertSent(function (Request $r) {
+            $parts = collect($r->data())->pluck('contents', 'name');
+
+            return $parts['publish'] === '1' && $parts['category_name'] === 'Leather Watch Straps' && $parts['category_parent_slug'] === 'leather-accessories';
+        });
+    }
+
+    public function test_update_folders_go_to_the_update_endpoint(): void
+    {
+        Http::fake(['shop.example.com/api/product-updates/tricolor-hair-on-cowhide-rug' => Http::response(['id' => 3, 'slug' => 'tricolor-hair-on-cowhide-rug', 'images_added' => 1, 'images_hidden' => 6, 'url' => 'https://shop.example.com/products/tricolor-hair-on-cowhide-rug'], 200)]);
+        $dir = $this->makeDraft('rug-tricolor');
+        File::put($dir.'/draft.json', json_encode([
+            'update_slug' => 'tricolor-hair-on-cowhide-rug', 'replace_images' => true, 'base_price' => '120.00',
+            'name' => 'ignored', 'sku' => 'ignored',
+            'images' => [['file' => 'final/01-front.png', 'view_type' => 'front', 'alt' => 'Rug', 'edited' => false]],
+        ]));
+
+        $this->artisan('products:push-drafts')->expectsOutputToContain('updated')->assertSuccessful();
+
+        Http::assertSent(function (Request $r) {
+            $names = collect($r->data())->pluck('name')->all();
+
+            return str_ends_with($r->url(), '/api/product-updates/tricolor-hair-on-cowhide-rug')
+                && in_array('replace_images', $names, true) && in_array('base_price', $names, true)
+                && ! in_array('name', $names, true) && ! in_array('sku', $names, true);
+        });
+        $this->assertFileExists($this->inbox.'/_done/rug-tricolor/pushed.json');
+    }
+
     public function test_folders_without_a_draft_are_skipped(): void
     {
         File::ensureDirectoryExists($this->inbox.'/wallet-new');

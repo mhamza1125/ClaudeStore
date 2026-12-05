@@ -103,11 +103,55 @@ class ProductDraftImportTest extends TestCase
         $this->assertStringContainsString('Price and MOQ are estimates', $log->description);
     }
 
-    public function test_status_cannot_be_set_to_published(): void
+    public function test_status_field_is_ignored_without_the_publish_flag(): void
     {
         $this->send($this->payload(['status' => 'published']))->assertCreated();
 
         $this->assertSame('draft', Product::query()->sole()->status);
+    }
+
+    public function test_publish_flag_makes_the_product_live(): void
+    {
+        $this->send($this->payload(['publish' => '1']))->assertCreated()->assertJsonPath('status', 'published');
+
+        $product = Product::query()->sole();
+        $this->assertSame('published', $product->status);
+        $this->assertNotNull($product->published_at);
+        // Unedited photos are approved, so a published product shows them at once.
+        $this->get(route('products.show', $product))->assertOk();
+    }
+
+    public function test_a_missing_category_is_created_under_its_parent(): void
+    {
+        $parent = Category::query()->create(['name' => 'Leather Accessories', 'slug' => 'leather-accessories', 'is_active' => true]);
+
+        $this->send($this->payload([
+            'category_slug' => 'leather-watch-straps',
+            'category_name' => 'Leather Watch Straps',
+            'category_parent_slug' => 'leather-accessories',
+        ]))->assertCreated();
+
+        $category = Category::query()->where('slug', 'leather-watch-straps')->sole();
+        $this->assertSame('Leather Watch Straps', $category->name);
+        $this->assertSame($parent->id, $category->parent_id);
+        $this->assertTrue((bool) $category->is_active);
+        $this->assertSame($category->id, Product::query()->sole()->category_id);
+    }
+
+    public function test_an_existing_category_is_used_and_never_changed(): void
+    {
+        $this->send($this->payload(['category_slug' => 'formal-belts', 'category_name' => 'Renamed', 'category_parent_slug' => null]))->assertCreated();
+
+        $this->assertSame('Formal Belts', Category::query()->where('slug', 'formal-belts')->value('name'));
+        $this->assertSame(1, Category::query()->where('slug', 'formal-belts')->count());
+    }
+
+    public function test_unknown_category_without_a_name_is_rejected(): void
+    {
+        $this->send($this->payload(['category_slug' => 'brand-new']))->assertStatus(422)->assertJsonValidationErrors('category_slug');
+
+        $this->assertSame(0, Product::query()->count());
+        $this->assertFalse(Category::query()->where('slug', 'brand-new')->exists());
     }
 
     public function test_an_existing_sku_is_never_changed(): void
