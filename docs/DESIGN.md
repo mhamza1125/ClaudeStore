@@ -84,17 +84,15 @@ fade-up on scroll; image zoom on card hover; arrow nudges on CTAs. All of it is 
 ## 6. Page patterns
 
 - **Home:** hero (headline + one walnut CTA; image in a stitched frame over a cream block; static
-  trade-facts row) → ways to work with us → collections (five: two large tiles on top and three
-  below; other counts: bento) → trade favourites carousel → raw
+  trade-facts row) → ways to work with us → bento collections → trade favourites carousel → raw
   leather → private-label band with stitched timeline → "About + the Leamate standard" spec
   sheet → testimonials (only if real ones exist). Each section uses a different layout on purpose.
 - **Placement pictures:** every image slot has its own picture, made for that frame, never one
   picture stretched across several. Hero slide (Admin → Homepage slides): 2000 × 1600 (5:4; phones
   crop to 4:3), real Leamate products below the top fifth where the "Featured" tag sits. Homepage
   tile (Admin → Categories, "Homepage tile image"): one illustration set for all categories (the
-  same studio wall, floor and lighting), 1600 × 1000, object in the upper 60% and the middle 40% of
-  the width: desktop tiles are landscape (about 1.7:1 on top, 1.4:1 below) and the name card covers
-  the bottom third; on phones most tiles are portrait, so only the middle shows.
+  same studio wall, floor and lighting), 1200 × 1200, object in the upper part and the middle 65% of
+  the width because the name card covers the bottom third (phones show the tile as a portrait).
   Header menu ("Header menu image"): portrait 640 × 900 product photograph beside the subcategory
   list; falls back to the tile image.
 - **Trade favourites (Featured tab):** one product of each kind (category, in menu order) before

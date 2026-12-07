@@ -63,12 +63,8 @@
     @if ($categories->isNotEmpty())
         @php
             $n = $categories->count();
-            // Five collections: two large tiles on top, three below (6-column grid on desktop; on
-            // phones the first is full width and the others pair up). Other counts: bento on 4 columns.
-            $five = $n === 5;
             // Grid spans per position so the bento always closes neatly (4-column grid on desktop).
             $span = fn (int $i) => match (true) {
-                $five => [0 => 'col-span-2 lg:col-span-3', 1 => 'col-span-1 lg:col-span-3'][$i] ?? 'col-span-1 lg:col-span-2',
                 $n === 1 => 'col-span-2 lg:col-span-4 lg:row-span-2',
                 $n === 2 => 'col-span-2 lg:col-span-2 lg:row-span-2',
                 $i === 0 => 'col-span-2 lg:col-span-2 lg:row-span-2',
@@ -86,21 +82,17 @@
                 </div>
                 <a href="{{ route('catalog') }}" class="btn btn-secondary">View all products <x-icon name="arrow-right" class="h-4 w-4"/></a>
             </div>
-            <ul class="reveal grid grid-cols-2 gap-3 sm:gap-4 {{ $five ? 'lg:grid-cols-6' : 'lg:auto-rows-[17.5rem] lg:grid-cols-4' }} lg:gap-5" role="list">
+            <ul class="reveal grid grid-cols-2 gap-3 sm:gap-4 lg:auto-rows-[17.5rem] lg:grid-cols-4 lg:gap-5" role="list">
                 @foreach ($categories as $category)
-                    @php $img = $category->imageUrl(); $big = $loop->first && $n > 1; $kids = $category->children;
-                        $top = $five && $loop->index < 2;
-                        $height = $big ? 'min-h-[22rem]' : 'min-h-[15rem] sm:min-h-[17.5rem]';
-                        if ($five) { $height .= $top ? ' lg:min-h-0 lg:h-[22rem]' : ' lg:h-[17.5rem]'; }
-                        $size = $big ? 'text-[1.75rem] sm:text-[2.125rem]' : ($top ? 'text-xl sm:text-2xl lg:text-[2.125rem]' : 'text-xl sm:text-2xl'); @endphp
+                    @php $img = $category->imageUrl(); $big = $loop->first && $n > 1; $kids = $category->children; @endphp
                     <li class="{{ $span($loop->index) }}">
-                        <a href="{{ route('catalog.category', $category) }}" class="tile h-full {{ $height }}">
+                        <a href="{{ route('catalog.category', $category) }}" class="tile h-full {{ $big ? 'min-h-[22rem]' : 'min-h-[15rem] sm:min-h-[17.5rem]' }}">
                             @if ($img)
                                 <img src="{{ $img }}" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover motion-reduce:transition-none">
                             @endif
                             <div class="tile-label">
                                 <div class="min-w-0">
-                                    <h3 class="font-serif leading-tight {{ $size }}">{{ $category->name }}</h3>
+                                    <h3 class="font-serif leading-tight {{ $big ? 'text-[1.75rem] sm:text-[2.125rem]' : 'text-xl sm:text-2xl' }}">{{ $category->name }}</h3>
                                     @if ($big && $kids->isNotEmpty())
                                         <p class="mt-1.5 line-clamp-2 text-sm text-muted">{{ $kids->take(4)->pluck('name')->implode(' · ') }}@if ($kids->count() > 4) · +{{ $kids->count() - 4 }} more @endif</p>
                                     @elseif ($kids->isNotEmpty())

@@ -54,24 +54,6 @@ class CategoryImagesTest extends TestCase
         $this->assertStringContainsString('categories/leather-wallets"', $main, 'homepage collections tile');
     }
 
-    public function test_five_collections_are_laid_out_two_on_top_and_three_below(): void
-    {
-        foreach (['bags', 'rugs', 'belts', 'wallets', 'accessories'] as $i => $slug) {
-            $this->category($slug, ['sort_order' => $i]);
-        }
-        $html = $this->get('/')->assertOk()->getContent();
-        $grid = substr($html, strpos($html, 'aria-labelledby="cat-heading"'));
-        $grid = substr($grid, 0, strpos($grid, '</section>'));
-
-        $this->assertStringContainsString('lg:grid-cols-6', $grid);
-        preg_match_all('~<li class="([^"]+)"~', $grid, $m);
-        $this->assertCount(5, $m[1]);
-        foreach ($m[1] as $i => $classes) {
-            $this->assertStringContainsString($i < 2 ? 'lg:col-span-3' : 'lg:col-span-2', $classes, "tile $i");
-        }
-        $this->assertStringContainsString('col-span-2', explode(' ', $m[1][0])[0], 'phones: first tile full width');
-    }
-
     public function test_admin_can_upload_a_separate_menu_image(): void
     {
         Storage::fake('public');
