@@ -101,10 +101,12 @@ class ProductPurchase extends Component
         $company = $access->company?->loadMissing('customerGroup');
         $price = $resolver->resolve($product, $variant, (int) $this->quantity, $company, access: $access);
 
-        // Gallery: product-level images first, then those for the selected variant (or all variants if none chosen).
-        $images = $product->approvedImages->filter(fn ($img) => $img->variant_id === null || $img->variant_id === $variant?->id);
+        // Gallery: with no option chosen, every photo (product-level and all variants, in their order);
+        // with an option chosen, that variant's photos first, then the product-level ones.
+        $images = $product->approvedImages;
         if ($variant) {
-            $images = $images->sortBy(fn ($img) => $img->variant_id === $variant->id ? 0 : 1)->values();
+            $images = $images->filter(fn ($img) => $img->variant_id === null || $img->variant_id === $variant->id)
+                ->sortBy(fn ($img) => $img->variant_id === $variant->id ? 0 : 1)->values();
         }
 
         return view('livewire.store.product-purchase', [

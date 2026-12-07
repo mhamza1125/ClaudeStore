@@ -21,8 +21,8 @@ use Intervention\Image\ImageManager;
  */
 class ProtectedImages
 {
-    /** Longest edge in pixels for each public rendition. */
-    public const SIZES = ['thumb' => 320, 'card' => 800, 'large' => 1600];
+    /** Longest edge in pixels for each public rendition ("square" is card-sized, padded to 1:1). */
+    public const SIZES = ['thumb' => 320, 'card' => 800, 'large' => 1600, 'square' => 800];
 
     public const CACHE_DIR = 'image-cache';
 
@@ -120,7 +120,7 @@ class ProtectedImages
             if ($source === null) {
                 return null;
             }
-            $binary = $svg ? $this->stampSvg($source, $mark) : $this->renderRaster($source, self::SIZES[$size], $mark);
+            $binary = $svg ? $this->stampSvg($source, $mark) : $this->renderRaster($source, self::SIZES[$size], $mark, $size === 'square');
             $cache->put($cachePath, $binary);
         }
 
@@ -149,15 +149,76 @@ class ProtectedImages
         return $removed;
     }
 
-    private function renderRaster(string $source, int $max, array $mark): string
+    private function renderRaster(string $source, int $max, array $mark, bool $square = false): string
     {
         $image = (new ImageManager(new Driver))->read($source);
         $image->scaleDown(width: $max, height: $max);
+        $gd = $square ? $this->squared($image->core()->native(), $max) : $image->core()->native();
         if ($mark['company'] !== null || $mark['personal'] !== null) {
-            $this->stamp($image->core()->native(), $mark);
+            $this->stamp($gd, $mark);
+        }
+        if (! $square) {
+            return (string) $image->toWebp((int) config('store.images.quality', 82));
+        }
+        ob_start();
+        imagewebp($gd, null, (int) config('store.images.quality', 82));
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * The whole photo centred in an $n x $n square (listing cards). The spare bands continue the
+     * photo's own edges: the outermost pixel strip on each side is stretched outwards and softly
+     * blurred, so a white backdrop becomes clean white padding and a coloured or graded backdrop
+     * carries on seamlessly. Nothing is cropped, stretched or recoloured inside the photo itself.
+     */
+    private function squared(\GdImage $photo, int $n): \GdImage
+    {
+        $w = imagesx($photo);
+        $h = imagesy($photo);
+        $dx = intdiv($n - $w, 2);
+        $dy = intdiv($n - $h, 2);
+        $strip = max(2, (int) round(min($w, $h) * 0.015));
+
+        $bg = imagecreatetruecolor($n, $n);
+        // Corners (only when the photo is smaller than the square both ways): the average edge colour.
+        imagefill($bg, 0, 0, $this->edgeColour($photo, $strip));
+        imagecopy($bg, $photo, $dx, $dy, 0, 0, $w, $h); // so the blur only ever mixes in the photo's own edge
+        if ($dx > 0) {
+            imagecopyresampled($bg, $photo, 0, $dy, 0, 0, $dx, $h, $strip, $h);                  // left
+            imagecopyresampled($bg, $photo, $dx + $w, $dy, $w - $strip, 0, $n - $dx - $w, $h, $strip, $h); // right
+        }
+        if ($dy > 0) {
+            imagecopyresampled($bg, $photo, $dx, 0, 0, 0, $w, $dy, $w, $strip);                  // top
+            imagecopyresampled($bg, $photo, $dx, $dy + $h, 0, $h - $strip, $w, $n - $dy - $h, $w, $strip); // bottom
+        }
+        // Soft blur: down to a few dozen pixels and back up, which smooths streaks along the bands.
+        $small = imagecreatetruecolor(48, 48);
+        imagecopyresampled($small, $bg, 0, 0, 0, 0, 48, 48, $n, $n);
+        $out = imagecreatetruecolor($n, $n);
+        imagecopyresampled($out, $small, 0, 0, 0, 0, $n, $n, 48, 48);
+        imagecopy($out, $photo, $dx, $dy, 0, 0, $w, $h);
+
+        return $out;
+    }
+
+    /** Average colour of the photo's outermost pixel strips (all four sides). */
+    private function edgeColour(\GdImage $photo, int $strip): int
+    {
+        $w = imagesx($photo);
+        $h = imagesy($photo);
+        $px = imagecreatetruecolor(4, 1);
+        imagecopyresampled($px, $photo, 0, 0, 0, 0, 1, 1, $w, $strip);
+        imagecopyresampled($px, $photo, 1, 0, 0, $h - $strip, 1, 1, $w, $strip);
+        imagecopyresampled($px, $photo, 2, 0, 0, 0, 1, 1, $strip, $h);
+        imagecopyresampled($px, $photo, 3, 0, $w - $strip, 0, 1, 1, $strip, $h);
+        $sum = [0, 0, 0];
+        for ($i = 0; $i < 4; $i++) {
+            $c = imagecolorat($px, $i, 0);
+            $sum = [$sum[0] + (($c >> 16) & 0xFF), $sum[1] + (($c >> 8) & 0xFF), $sum[2] + ($c & 0xFF)];
         }
 
-        return (string) $image->toWebp((int) config('store.images.quality', 82));
+        return imagecolorallocate($px, ...array_map(fn ($v) => intdiv($v, 4), $sum)) & 0xFFFFFF;
     }
 
     /**

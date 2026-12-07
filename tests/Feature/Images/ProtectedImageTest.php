@@ -91,6 +91,52 @@ class ProtectedImageTest extends TestCase
         $this->assertLessThan(0.002, $this->markedShare($plain), 'watermark can be switched off');
     }
 
+    /** A photo with a green left edge, a blue right edge and a red middle, stored as WebP. */
+    private function edgedImage(int $w, int $h): ProductImage
+    {
+        $gd = imagecreatetruecolor($w, $h);
+        imagefill($gd, 0, 0, imagecolorallocate($gd, 200, 30, 30));
+        imagefilledrectangle($gd, 0, 0, (int) ($w * 0.1), $h, imagecolorallocate($gd, 30, 160, 30));
+        imagefilledrectangle($gd, (int) ($w * 0.9), 0, $w, $h, imagecolorallocate($gd, 30, 30, 200));
+        ob_start();
+        imagewebp($gd, null, 95);
+        $path = 'product-display/'.$this->product->id.'/'.uniqid().'.webp';
+        Storage::disk('local')->put($path, ob_get_clean());
+
+        return $this->product->images()->create(['disk' => 'local', 'path' => $path, 'status' => 'approved', 'source' => 'upload', 'width' => $w, 'height' => $h]);
+    }
+
+    private function rgb(\GdImage $gd, int $x, int $y): array
+    {
+        $c = imagecolorat($gd, $x, $y);
+
+        return [($c >> 16) & 0xFF, ($c >> 8) & 0xFF, $c & 0xFF];
+    }
+
+    public function test_square_rendition_shows_the_whole_photo_and_extends_its_edges(): void
+    {
+        app(Settings::class)->set(['images.watermark_enabled' => false]);
+
+        // Portrait 900 x 1600 → 450 x 800 in the middle of an 800 x 800 square; the 175 px side
+        // bands continue the photo's own left (green) and right (blue) edges. Nothing is cropped.
+        $gd = $this->decode($this->get($this->edgedImage(900, 1600)->url('square'))->assertOk()->getContent());
+        $this->assertSame([800, 800], [imagesx($gd), imagesy($gd)]);
+        [$r, $g, $b] = $this->rgb($gd, 40, 400);
+        $this->assertTrue($g > 110 && $r < 90 && $b < 90, 'left band continues the green edge');
+        [$r, $g, $b] = $this->rgb($gd, 760, 400);
+        $this->assertTrue($b > 140 && $r < 90 && $g < 90, 'right band continues the blue edge');
+        [$r, $g, $b] = $this->rgb($gd, 400, 400);
+        $this->assertTrue($r > 150 && $g < 80, 'the photo itself sits in the middle');
+        [$r, $g, $b] = $this->rgb($gd, 400, 4);
+        $this->assertTrue($r > 150, 'full height is used: the top of the photo is not cut off');
+
+        // Landscape 1600 x 900: the full width is kept (both edge colours at the far sides).
+        $gd = $this->decode($this->get($this->edgedImage(1600, 900)->url('square'))->assertOk()->getContent());
+        $this->assertSame([800, 800], [imagesx($gd), imagesy($gd)]);
+        $this->assertGreaterThan(110, $this->rgb($gd, 8, 400)[1], 'left edge of the photo is kept');
+        $this->assertGreaterThan(140, $this->rgb($gd, 792, 400)[2], 'right edge of the photo is kept');
+    }
+
     public function test_a_single_mark_sits_in_the_centre(): void
     {
         $gd = $this->decode($this->get($this->image()->url('card'))->getContent());

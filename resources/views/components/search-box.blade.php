@@ -35,8 +35,8 @@
                 <li :id="'{{ $id }}-option-' + i" role="option" :aria-selected="active === i">
                     <a :href="item.url" @mouseenter="active = i" tabindex="-1"
                        class="flex items-center gap-3 px-3 py-2.5" :class="active === i ? 'bg-elevated' : ''">
-                        <span class="relative h-12 w-10 shrink-0 overflow-hidden rounded-md bg-elevated">
-                            <img x-show="item.image" :src="item.image" alt="" class="protected-img h-full w-full object-cover" loading="lazy" draggable="false">
+                        <span class="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
+                            <img x-show="item.image" :src="item.image" alt="" class="protected-img h-full w-full object-contain" loading="lazy" draggable="false">
                             <template x-if="item.image"><x-image-watermark size="xs"/></template>
                         </span>
                         <span class="min-w-0 flex-1">

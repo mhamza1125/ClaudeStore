@@ -21,15 +21,20 @@ Settings: Admin → B2B settings → Image watermarking (docs/B2B.md).
 **Server-side controls** (these actually restrict access):
 
 - Originals and display masters live on the private disk and have no public URL.
-- Images are served by `GET /media/products/{image}/{thumb|card|large}/{signature}`
+- Images are served by `GET /media/products/{image}/{thumb|card|large|square}/{signature}`
   (`ProductImageController`, `App\Images\ProtectedImages`). The signature is an HMAC of the image
   ID and size, so URLs can't be guessed or enumerated, and each size needs its own signature.
 - Only approved images of published products are served; drafts, rejected images and unpublished
   products return 404 except to catalogue staff. Staff screens use `?raw=1` for unwatermarked
   copies, which is ignored for everyone else.
-- Responses are resized renditions: 320 px (thumbnails, search, quote list), 800 px (cards,
-  gallery) and 1600 px (zoom, retina gallery, homepage banner). The 2000 px master and the
-  original are never sent.
+- Responses are resized renditions: 320 px (thumbnails, search, quote list), 800 px (gallery),
+  1600 px (zoom, retina gallery, homepage banner) and **square** 800 × 800 (every listing card).
+  The 2000 px master and the original are never sent.
+- **Square** (`ProtectedImages::squared`): the whole photo, never cropped or stretched, centred in
+  a square; the spare bands continue the photo's own outer edge (stretched and softly blurred), so
+  white-background photos get clean white padding and coloured or graded backdrops carry on
+  seamlessly. It is generated and cached like the other sizes, for any dimensions, without changing
+  the stored files. Product detail pages do not use it: they show each photo in its own proportions.
 - **One centred watermark** (the business name, about 40% of the image width, semi-transparent
   white with a faint shadow) plus, if enabled, the signed-in customer's email or
   "Customer #ID" in small type underneath. Two modes (Admin → B2B settings):

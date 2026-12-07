@@ -192,7 +192,7 @@
                                 </td>
                                 <td>
                                     <div class="flex items-center gap-3">
-                                        @if ($img)<span class="relative block shrink-0 overflow-hidden rounded-sm"><img src="{{ $img->url('thumb') }}" alt="" class="protected-img h-16 w-12 object-cover" draggable="false"><x-image-watermark size="xs"/></span>@endif
+                                        @if ($img)<span class="relative block shrink-0 overflow-hidden rounded-sm border border-border bg-surface"><img src="{{ $img->url('thumb') }}" alt="" class="protected-img h-14 w-14 object-contain" draggable="false"><x-image-watermark size="xs"/></span>@endif
                                         <div>
                                             <a href="{{ route('products.show', $product) }}" class="font-serif text-lg leading-tight hover:text-accent">{{ $product->name }}</a>
                                             <p class="text-xs text-muted">{{ $product->sku }}</p>

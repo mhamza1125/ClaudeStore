@@ -4,10 +4,11 @@
         @if ($images->isNotEmpty())
             {{-- Images come from the protected media route; the centred watermark is either in the
                  served copy or laid over it by <x-image-watermark> (App\Images\ProtectedImages::mode()). --}}
-            {{-- Layout: the main image sits in a fixed square frame and is shown whole (object-contain), so
-                 portrait and landscape photos never crop or push the page sideways. On sm+ the thumbnail rail
-                 is absolutely filled into its grid cell, so its height is the main image's height and it
-                 scrolls on its own; on phones it is a horizontal strip under the image. --}}
+            {{-- Layout: the main image is the uploaded photo in its own proportions (no square frame, no
+                 added background), as large as the column allows and at most ~78% of the screen height; the
+                 frame shrinks to the photo so the controls sit on it. On sm+ the thumbnail rail is filled into
+                 its grid cell, so it is exactly as tall as the photo and scrolls on its own; on phones it is a
+                 horizontal strip under the image. Listing cards use <x-square-photo> instead. --}}
             <div x-data="gallery({{ $images->count() }})" @keydown.arrow-right.prevent="go(active + 1)" @keydown.arrow-left.prevent="go(active - 1)" @keydown.escape.window="zoom = false"
                  class="flex min-w-0 flex-col-reverse gap-3 sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-4" data-protected data-testid="product-gallery">
                 <div class="relative min-w-0">
@@ -21,12 +22,17 @@
                         @endforeach
                     </div>
                 </div>
-                <div class="relative aspect-square min-w-0 overflow-hidden rounded-xl border border-border bg-surface" tabindex="0" aria-roledescription="carousel" aria-label="Product images, use arrow keys">
+                <div class="min-w-0">
+                @php $ratios = $images->map(fn ($img) => $img->width && $img->height ? round($img->width / $img->height, 4) : 1)->values(); @endphp
+                {{-- The frame takes the active photo's width: the full column, or less for a tall photo so it
+                     is never taller than 78% of the screen. --}}
+                <div class="relative mx-auto max-w-full overflow-hidden rounded-xl" tabindex="0" aria-roledescription="carousel" aria-label="Product images, use arrow keys"
+                     style="width: min(100%, calc(78vh * {{ $ratios[0] }}))" :style="{ width: 'min(100%, calc(78vh * ' + @js($ratios)[active] + '))' }">
                     @foreach ($images as $i => $img)
-                        <figure x-show="active === {{ $i }}" @if ($i > 0) x-cloak @endif class="absolute inset-0">
+                        <figure x-show="active === {{ $i }}" @if ($i > 0) x-cloak @endif>
                             <img src="{{ $img->url('card') }}" srcset="{{ $img->url('card') }} 800w, {{ $img->url('large') }} 1600w" sizes="(min-width: 1024px) 50vw, 100vw"
-                                 alt="{{ $img->alt ?: $product->name.($img->view_type ? ' — '.$img->view_type->label() : '') }}" class="protected-img h-full w-full cursor-zoom-in object-contain" draggable="false"
-                                 @click="open({{ $i }})" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif width="800" height="800">
+                                 alt="{{ $img->alt ?: $product->name.($img->view_type ? ' — '.$img->view_type->label() : '') }}" class="protected-img block h-auto w-full cursor-zoom-in" draggable="false"
+                                 @click="open({{ $i }})" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif width="{{ $img->width ?: 800 }}" height="{{ $img->height ?: 800 }}">
                             @if ($img->view_type)<figcaption class="absolute bottom-4 left-4 z-[2]"><x-badge class="bg-surface/95 shadow-sm backdrop-blur">{{ $img->view_type->label() }}</x-badge></figcaption>@endif
                         </figure>
                     @endforeach
@@ -37,6 +43,7 @@
                         <button type="button" @click="go(active + 1)" class="absolute right-3 top-1/2 z-[2] flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface/95 shadow-md backdrop-blur transition hover:text-accent" aria-label="Next image"><x-icon name="chevron-right" class="h-5 w-5"/></button>
                         <span class="absolute bottom-4 right-4 z-[2] rounded-full bg-surface/95 px-2.5 py-1 text-xs font-medium tabular-nums shadow-sm backdrop-blur" aria-live="polite"><span x-text="active + 1">1</span> / {{ $images->count() }}</span>
                     @endif
+                </div>
                 </div>
 
                 {{-- Zoom view: the large watermarked rendition, loaded only when opened. --}}
@@ -58,7 +65,7 @@
                 </template>
             </div>
         @else
-            <div class="flex aspect-square items-center justify-center rounded-xl bg-elevated text-muted"><x-icon name="image" class="h-12 w-12"/><span class="sr-only">No image available</span></div>
+            <div class="flex aspect-[4/3] items-center justify-center rounded-xl bg-elevated text-muted"><x-icon name="image" class="h-12 w-12"/><span class="sr-only">No image available</span></div>
         @endif
     </div>
 

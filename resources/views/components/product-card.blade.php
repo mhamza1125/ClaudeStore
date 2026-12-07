@@ -1,5 +1,5 @@
 {{-- The one product card, used on the homepage, catalogue, search and related products.
-     Image-led: a 4:5 photograph in a rounded frame, at most one badge, then category, name,
+     Image-led: the whole photograph in a square frame (<x-square-photo>), at most one badge, then category, name,
      SKU · MOQ, price and availability. The whole card is one link target (the name's link is
      stretched); a container query hides the SKU/MOQ line when the card is narrow.
      "compact" is kept for callers (carousels) and only makes the card fill its cell. --}}
@@ -14,11 +14,10 @@
 <article {{ $attributes->merge(['class' => 'product-card group relative flex flex-col'.($compact ? ' h-full' : '')]) }}>
     <div class="product-media">
         @if ($image)
-            <img src="{{ $image->url('card') }}" alt="{{ $image->alt ?? $product->name }}" loading="lazy" width="800" height="1000" draggable="false"
-                 class="protected-img aspect-[4/5] w-full object-cover motion-reduce:transition-none">
+            <x-square-photo :image="$image" :alt="$image->alt ?? $product->name"/>
             <x-image-watermark size="md"/>
         @else
-            <div class="flex aspect-[4/5] items-center justify-center text-muted"><x-icon name="image" class="h-10 w-10"/><span class="sr-only">Image coming soon</span></div>
+            <div class="flex aspect-square items-center justify-center text-muted"><x-icon name="image" class="h-10 w-10"/><span class="sr-only">Image coming soon</span></div>
         @endif
         @if ($badge)
             <span class="absolute left-3 top-3 z-[2]"><x-badge tone="{{ $product->is_demo && ! $product->is_raw_leather && ! $product->is_custom ? 'neutral' : 'accent' }}" class="bg-surface/95 shadow-sm backdrop-blur">{{ $badge }}</x-badge></span>

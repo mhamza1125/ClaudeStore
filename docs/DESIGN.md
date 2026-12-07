@@ -90,8 +90,13 @@ fade-up on scroll; image zoom on card hover; arrow nudges on CTAs. All of it is 
 - **Footer:** site-wide quote CTA (hidden on focused flows: sign-in, quote form, portal).
 - **Catalogue:** light header with breadcrumbs, collection chips, then a sticky filter card.
 - **Product:** gallery + purchase panel (walnut "Add to Quote"); description + spec-sheet card. Gallery:
-  square frame, whole photo (`object-contain`, never cropped); thumbnail rail beside it (below on phones)
-  matched to the frame height and scrolling on its own; prev/next and an "n / total" counter.
+  each photo in its own proportions (no square frame or added background), as wide as the column and at
+  most 78% of the screen height; thumbnail rail beside it (below on phones) matched to the photo height
+  and scrolling on its own; prev/next and an "n / total" counter. With no option chosen it shows every
+  photo; choosing an option shows that option's photos first.
+- **Product cards** (catalogue, category pages, search, homepage, related): one square photo
+  (`<x-square-photo>`, the "square" rendition in docs/IMAGES.md), so every card is the same shape
+  whatever the photo's dimensions.
 - **Admin:** same tokens and type, denser layout, no marketing elements. Page titles in Fraunces,
   everything else in sans.
 
@@ -106,7 +111,7 @@ They are placeholders. For launch, replace them with real photography to this br
 
 | Use | Ratio / size | Brief |
 | --- | --- | --- |
-| Product (front/back/side/detail) | 4:5, ≥ 1600×2000 | Seamless warm off-white backdrop (close to `#f2eadd`), soft key light from top-left, gentle contact shadow, product centred and filling ~65% of the height. Same set-up for every product. |
+| Product (front/back/side/detail) | any (4:5 or 1:1 suit cards best), ≥ 1600 px long edge | Seamless warm off-white backdrop (close to `#f2eadd`), soft key light from top-left, gentle contact shadow, product centred and filling ~65% of the height. Same set-up for every product. |
 | Product lifestyle | 4:5 | Workshop table (walnut or vegetable-tanned hide), one prop at most; kraft paper or a cream card as the one prop. |
 | Category tiles | ~6:5, ≥ 2000×1650 | Two or three products from the category in a still life, centred in the upper two-thirds (a label card covers the bottom). |
 | Homepage banners | 4:3, ≥ 2400×1800 | Product on a plinth, or hands at work in the Sialkot workshop. Keep the left third calm. |

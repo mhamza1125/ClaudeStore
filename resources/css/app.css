@@ -329,7 +329,11 @@
     .product-card { container-type: inline-size; }
     .product-media { @apply relative block overflow-hidden rounded-lg bg-elevated; }
     .product-media img { transition: transform 900ms var(--ease-out-soft); }
-    .group:hover .product-media img { transform: scale(1.045); }
+    .group:hover .product-media .pm-photo { transform: scale(1.045); }
+
+    /* Square photo (<x-square-photo>): the server's "square" rendition (whole photo, edges continued). */
+    .square-photo { @apply relative block aspect-square w-full overflow-hidden bg-surface; }
+    .square-photo .pm-photo { position: relative; width: 100%; height: 100%; object-fit: contain; }
     @container (max-width: 13rem) { .product-card .pc-meta { display: none; } }
 
     .no-scrollbar { scrollbar-width: none; }
