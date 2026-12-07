@@ -56,16 +56,6 @@ class Category extends Model
         return array_merge([$this->id], $this->children()->pluck('id')->all());
     }
 
-    /**
-     * Categories with at least one published product, directly or in a subcategory. The homepage
-     * tiles and the header use it, so an empty category (no products yet) is not advertised.
-     */
-    public function scopeWithPublishedProducts(Builder $q): Builder
-    {
-        return $q->where(fn ($w) => $w->whereHas('products', fn ($p) => $p->published())
-            ->orWhereHas('children', fn ($c) => $c->whereHas('products', fn ($p) => $p->published())));
-    }
-
     /** Homepage tile picture. */
     public function imageUrl(): ?string
     {

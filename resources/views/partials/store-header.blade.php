@@ -1,6 +1,6 @@
 @php
     $navCategories = \Illuminate\Support\Facades\Cache::remember('nav.categories', 600, fn () =>
-        \App\Models\Category::active()->roots()->withPublishedProducts()->orderBy('sort_order')->with(['children' => fn ($q) => $q->where('is_active', true)])->get());
+        \App\Models\Category::active()->roots()->orderBy('sort_order')->with(['children' => fn ($q) => $q->where('is_active', true)])->get());
     $navLabel = fn ($cat) => config('store.nav_labels.'.$cat->slug, $cat->name);
     $tel = preg_replace('/[^\d+]/', '', $brand['phone']);
 @endphp

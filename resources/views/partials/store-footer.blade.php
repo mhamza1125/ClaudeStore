@@ -1,5 +1,5 @@
 @php
-    $footerCategories = \App\Models\Category::active()->roots()->withPublishedProducts()->orderBy('sort_order')->limit(6)->get();
+    $footerCategories = \App\Models\Category::active()->roots()->orderBy('sort_order')->limit(6)->get();
     $hasSocial = (bool) \App\Support\Social::visible();
     $tel = preg_replace('/[^\d+]/', '', $brand['phone']);
 @endphp

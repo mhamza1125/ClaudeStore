@@ -89,16 +89,13 @@ fade-up on scroll; image zoom on card hover; arrow nudges on CTAs. All of it is 
   sheet → testimonials (only if real ones exist). Each section uses a different layout on purpose.
 - **Placement pictures:** every image slot has its own picture, made for that frame, never one
   picture stretched across several. Hero slide (Admin → Homepage slides): 2000 × 1600 (5:4; phones
-  crop to 4:3), products below the top fifth where the "Featured" tag sits. Homepage tile (Admin →
-  Categories, "Homepage tile image"): the first tile is about square, the second is wide (about 2:1)
-  when four categories show, the rest about square (portrait on phones); the name card covers the
-  bottom third, so the product sits in the upper part and the middle 60% of the width. Header menu
-  ("Header menu image"): portrait 640 × 900, beside the subcategory list; falls back to the tile
-  image. One look across all of them: real Leamate products in browns, black and natural cowhide
-  on the same warm cream backdrop.
-- **Empty categories are not advertised:** a top-level category with no published product (in it
-  or a subcategory) is left out of the homepage tiles, the header and the footer. Its page still
-  works, and it reappears by itself once a product is published.
+  crop to 4:3), real Leamate products below the top fifth where the "Featured" tag sits. Homepage
+  tile (Admin → Categories, "Homepage tile image"): one illustration set for all categories (the
+  same studio wall, floor and lighting), 1200 × 1200, object in the upper part and the middle 65% of
+  the width because the name card covers the bottom third (phones show the tile as a portrait).
+  Header menu ("Header menu image"): portrait 640 × 900 product photograph beside the subcategory
+  list; falls back to the tile image.
+- **Empty categories still show** in the homepage tiles, header and footer (owner, D15).
 - **Footer:** site-wide quote CTA (hidden on focused flows: sign-in, quote form, portal).
 - **Catalogue:** light header with breadcrumbs, collection chips, then a sticky filter card.
 - **Product:** gallery + purchase panel (walnut "Add to Quote"); description + spec-sheet card. Gallery:

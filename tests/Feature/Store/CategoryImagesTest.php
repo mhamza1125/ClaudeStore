@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** Each placement has its own picture (homepage tile vs header menu), and empty categories stay out of sight. */
+/** Each placement has its own picture (homepage tile vs header menu); empty categories still show. */
 class CategoryImagesTest extends TestCase
 {
     use RefreshDatabase;
@@ -40,21 +40,18 @@ class CategoryImagesTest extends TestCase
         $this->assertStringContainsString('categories/belts-tile.jpg', $html);
     }
 
-    public function test_categories_without_published_products_are_hidden_from_homepage_tiles_and_header(): void
+    public function test_categories_without_products_still_show_on_homepage_header_and_footer(): void
     {
-        $bags = $this->category('leather-bags');
-        Product::factory()->create(['category_id' => $bags->id]);
-        $belts = $this->category('leather-belts');
-        $casual = Category::create(['name' => 'Casual Belts', 'slug' => 'casual-belts', 'parent_id' => $belts->id, 'is_active' => true]);
-        Product::factory()->create(['category_id' => $casual->id]); // published in a subcategory counts
-        $wallets = $this->category('leather-wallets');
-        Product::factory()->draft()->create(['category_id' => $wallets->id]); // drafts do not
+        // Owner, 2026-12-07 (D15): empty categories are shown, not hidden.
+        $this->category('leather-wallets');
 
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertStringContainsString('categories/leather-bags"', $html);
-        $this->assertStringContainsString('categories/leather-belts"', $html);
-        $this->assertStringNotContainsString('categories/leather-wallets"', $html);
-        $this->get('/categories/leather-wallets')->assertOk(); // the page itself still exists
+        $header = substr($html, 0, strpos($html, '</header>'));
+        $footer = substr($html, strpos($html, '<footer'));
+        $this->assertStringContainsString('categories/leather-wallets"', $header);
+        $this->assertStringContainsString('categories/leather-wallets"', $footer);
+        $main = substr($html, strlen($header), strpos($html, '<footer') - strlen($header));
+        $this->assertStringContainsString('categories/leather-wallets"', $main, 'homepage collections tile');
     }
 
     public function test_admin_can_upload_a_separate_menu_image(): void
