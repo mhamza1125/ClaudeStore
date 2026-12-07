@@ -125,6 +125,25 @@ class HomepageBannerTest extends TestCase
         $this->assertStringNotContainsString('Draft Feat', $section);
     }
 
+    public function test_featured_carousel_shows_one_product_of_each_kind_before_repeating_a_kind(): void
+    {
+        // Owner, 2026-12-07: not only belts and rugs; each kind once before any kind repeats.
+        $cat = fn (string $slug, int $sort = 0, ?int $parent = null) => \App\Models\Category::create(['name' => $slug, 'slug' => $slug, 'is_active' => true, 'sort_order' => $sort, 'parent_id' => $parent]);
+        $bags = $cat('bags', 0); $belts = $cat('belts', 1); $acc = $cat('accessories', 3);
+        $duffels = $cat('duffels', 0, $bags->id); $mats = $cat('mats', 0, $acc->id);
+        foreach (range(1, 4) as $n) {
+            $this->productWithImage(['name' => "Belt $n", 'is_featured' => true, 'category_id' => $belts->id, 'published_at' => now()->subMinutes($n)]);
+        }
+        $this->productWithImage(['name' => 'Duffle', 'is_featured' => true, 'category_id' => $duffels->id, 'published_at' => now()->subDays(2)]);
+        $this->productWithImage(['name' => 'Placemat', 'is_featured' => true, 'category_id' => $mats->id, 'published_at' => now()->subDays(3)]);
+
+        $html = $this->get('/')->getContent();
+        $section = substr($html, strpos($html, 'data-testid="featured-carousel"'));
+        $section = substr($section, 0, strpos($section, '</section>'));
+        preg_match_all('~aria-label="View and quote ([^"]+)"~', $section, $m);
+        $this->assertSame(['Duffle', 'Belt 1', 'Placemat', 'Belt 2', 'Belt 3', 'Belt 4'], $m[1], 'bags, belts, accessories in menu order, then the rest');
+    }
+
     public function test_autoplay_intervals_are_configurable(): void
     {
         $this->slide(['title' => 'A']);

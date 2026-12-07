@@ -95,6 +95,9 @@ fade-up on scroll; image zoom on card hover; arrow nudges on CTAs. All of it is 
   the width because the name card covers the bottom third (phones show the tile as a portrait).
   Header menu ("Header menu image"): portrait 640 × 900 product photograph beside the subcategory
   list; falls back to the tile image.
+- **Trade favourites (Featured tab):** one product of each kind (category, in menu order) before
+  any kind repeats, so a range with many listings cannot fill the carousel; mark at least one
+  product per kind as Featured in the product editor.
 - **Empty categories still show** in the homepage tiles, header and footer (owner, D15).
 - **Footer:** site-wide quote CTA (hidden on focused flows: sign-in, quote form, portal).
 - **Catalogue:** light header with breadcrumbs, collection chips, then a sticky filter card.
