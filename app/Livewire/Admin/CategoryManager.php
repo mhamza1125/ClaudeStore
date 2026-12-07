@@ -21,6 +21,8 @@ class CategoryManager extends Component
 
     public $image;
 
+    public $menuImage;
+
     public function edit(int $id): void
     {
         $c = Category::query()->findOrFail($id);
@@ -31,7 +33,7 @@ class CategoryManager extends Component
 
     public function cancel(): void
     {
-        $this->reset('editingId', 'form', 'image');
+        $this->reset('editingId', 'form', 'image', 'menuImage');
         $this->resetValidation();
     }
 
@@ -48,6 +50,7 @@ class CategoryManager extends Component
             'form.description' => ['nullable', 'string', 'max:500'],
             'form.sort_order' => ['integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'menuImage' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
         if ($this->editingId && $this->form['parent_id'] !== '' && Category::query()->where('parent_id', $this->editingId)->exists()) {
             $this->addError('form.parent_id', 'This category has subcategories, so it must stay top-level.');
@@ -59,6 +62,9 @@ class CategoryManager extends Component
         $category->fill([...$this->form, 'parent_id' => $this->form['parent_id'] ?: null]);
         if ($this->image) {
             $category->image_path = $this->image->store('categories', 'public');
+        }
+        if ($this->menuImage) {
+            $category->menu_image_path = $this->menuImage->store('categories', 'public');
         }
         $category->save();
         AuditLogger::log($this->editingId ? 'category.updated' : 'category.created', $category, "Category {$category->name} saved.");

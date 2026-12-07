@@ -1,6 +1,6 @@
 @php
     $navCategories = \Illuminate\Support\Facades\Cache::remember('nav.categories', 600, fn () =>
-        \App\Models\Category::active()->roots()->orderBy('sort_order')->with(['children' => fn ($q) => $q->where('is_active', true)])->get());
+        \App\Models\Category::active()->roots()->withPublishedProducts()->orderBy('sort_order')->with(['children' => fn ($q) => $q->where('is_active', true)])->get());
     $navLabel = fn ($cat) => config('store.nav_labels.'.$cat->slug, $cat->name);
     $tel = preg_replace('/[^\d+]/', '', $brand['phone']);
 @endphp
@@ -32,7 +32,7 @@
 
         <nav class="hidden items-center gap-6 lg:flex xl:gap-8" aria-label="Main">
             @foreach ($navCategories as $cat)
-                @php $active = request()->is('categories/'.$cat->slug) || $cat->children->contains(fn ($c) => request()->is('categories/'.$c->slug)); $hasKids = $cat->children->isNotEmpty(); $img = $cat->imageUrl(); @endphp
+                @php $active = request()->is('categories/'.$cat->slug) || $cat->children->contains(fn ($c) => request()->is('categories/'.$c->slug)); $hasKids = $cat->children->isNotEmpty(); $img = $cat->menuImageUrl(); @endphp
                 <div class="group relative">
                     <a href="{{ route('catalog.category', $cat) }}" @class(['nav-link', 'is-active' => $active]) @if ($hasKids) aria-haspopup="true" @endif @if ($active) aria-current="true" @endif>
                         {{ $navLabel($cat) }}@if ($hasKids)<x-icon name="chevron-down" class="h-3.5 w-3.5 text-muted transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180"/>@endif

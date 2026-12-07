@@ -1,6 +1,6 @@
 # Status: implemented, pending, limitations
 
-Last verified **2026-12-07**: `php artisan test` on SQLite in-memory: **366 tests, 1987 assertions,
+Last verified **2026-12-07**: `php artisan test` on SQLite in-memory: **369 tests, 2003 assertions,
 all passing** (0 failed, 0 skipped, 0 incomplete). This is the single place for the test count.
 `npm run build` succeeded (2026-11-28). Migrations were last rehearsed on an empty MariaDB scratch
 database (`leamate_scratch`) on 2026-11-25 (no new migrations since); the local server is MariaDB

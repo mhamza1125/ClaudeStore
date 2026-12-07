@@ -84,6 +84,10 @@ class BrandingAndCategoriesTest extends TestCase
     {
         Storage::fake('public');
         $this->seed(CategorySeeder::class);
+        // Empty categories are not shown (D14), so both have a published product.
+        foreach (['leather-keychains', 'duffel-bags'] as $slug) {
+            Product::factory()->create(['category_id' => Category::query()->where('slug', $slug)->value('id')]);
+        }
         $html = $this->get('/')->getContent();
         $header = substr($html, 0, strpos($html, '</header>'));
         $footer = substr($html, strpos($html, '<footer'));

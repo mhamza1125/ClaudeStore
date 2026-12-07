@@ -12,7 +12,7 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['parent_id', 'name', 'slug', 'description', 'image_path', 'sort_order', 'is_active', 'is_featured'];
+    protected $fillable = ['parent_id', 'name', 'slug', 'description', 'image_path', 'menu_image_path', 'sort_order', 'is_active', 'is_featured'];
 
     protected function casts(): array
     {
@@ -56,9 +56,26 @@ class Category extends Model
         return array_merge([$this->id], $this->children()->pluck('id')->all());
     }
 
+    /**
+     * Categories with at least one published product, directly or in a subcategory. The homepage
+     * tiles and the header use it, so an empty category (no products yet) is not advertised.
+     */
+    public function scopeWithPublishedProducts(Builder $q): Builder
+    {
+        return $q->where(fn ($w) => $w->whereHas('products', fn ($p) => $p->published())
+            ->orWhereHas('children', fn ($c) => $c->whereHas('products', fn ($p) => $p->published())));
+    }
+
+    /** Homepage tile picture. */
     public function imageUrl(): ?string
     {
         return $this->image_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->image_path) : null;
+    }
+
+    /** Header mega-menu picture (portrait); falls back to the tile picture. */
+    public function menuImageUrl(): ?string
+    {
+        return $this->menu_image_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->menu_image_path) : $this->imageUrl();
     }
 
     public function getRouteKeyName(): string
