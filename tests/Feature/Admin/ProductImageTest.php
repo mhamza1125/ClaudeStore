@@ -3,12 +3,15 @@
 namespace Tests\Feature\Admin;
 
 use App\Images\Contracts\ImageProvider;
+use App\Images\ImageStorage;
 use App\Images\Providers\NullImageProvider;
 use App\Images\Providers\RemoveBgProvider;
+use App\Jobs\OptimizeProductImage;
 use App\Livewire\Admin\ProductEditor;
 use App\Livewire\Store\ProductPurchase;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\ProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -72,7 +75,7 @@ class ProductImageTest extends TestCase
     public function test_upload_processing_failure_is_reported(): void
     {
         $product = Product::factory()->create();
-        $this->mock(\App\Images\ImageStorage::class, function ($m) use ($product) {
+        $this->mock(ImageStorage::class, function ($m) use ($product) {
             $m->shouldReceive('storeUpload')->andReturnUsing(fn () => $product->images()->create(['disk' => 'public', 'original_disk' => 'local', 'original_path' => 'x.png', 'status' => 'processing', 'source' => 'upload']));
             $m->shouldReceive('originalBinary')->andReturn('not an image');
             $m->shouldReceive('optimise')->andThrow(new \RuntimeException('Unable to decode image'));
@@ -122,7 +125,7 @@ class ProductImageTest extends TestCase
         Storage::disk('local')->assertExists($image->path);
 
         // A stale queued copy of the job must not reprocess (or orphan files for) a handled image.
-        (new \App\Jobs\OptimizeProductImage($image))->handle(app(\App\Images\ImageStorage::class));
+        (new OptimizeProductImage($image))->handle(app(ImageStorage::class));
         $this->assertSame('pending_review', $image->fresh()->status);
         $this->assertCount(1, Storage::disk('local')->allFiles('product-display'));
     }
@@ -219,8 +222,8 @@ class ProductImageTest extends TestCase
     public function test_variant_assignment_and_delete(): void
     {
         $product = Product::factory()->create();
-        $variant = \App\Models\ProductVariant::factory()->for($product)->create();
-        $other = \App\Models\ProductVariant::factory()->create();
+        $variant = ProductVariant::factory()->for($product)->create();
+        $other = ProductVariant::factory()->create();
         Storage::disk('public')->put('d.webp', 'x');
         $image = $product->images()->create(['disk' => 'public', 'path' => 'd.webp', 'view_type' => 'front', 'status' => 'approved', 'source' => 'upload']);
 
@@ -232,5 +235,53 @@ class ProductImageTest extends TestCase
         $c->call('deleteImage', $image->id);
         $this->assertDatabaseCount('product_images', 0);
         Storage::disk('public')->assertMissing('d.webp');
+    }
+
+    /** @return array<int, ProductImage> */
+    private function images(Product $product, int $count): array
+    {
+        return collect(range(0, $count - 1))->map(fn ($i) => $product->images()->create([
+            'disk' => 'public', 'path' => "i{$i}.webp", 'status' => 'approved', 'source' => 'upload', 'sort_order' => $i,
+        ]))->all();
+    }
+
+    private function order(Product $product): array
+    {
+        return $product->images()->pluck('id')->all();
+    }
+
+    public function test_drag_and_drop_reorders_images_in_one_step(): void
+    {
+        $product = Product::factory()->create();
+        [$a, $b, $c, $d] = $this->images($product, 4);
+
+        Livewire::test(ProductEditor::class, ['product' => $product])
+            ->call('reorderImages', [$d->id, $a->id, $b->id, $c->id])->assertHasNoErrors();
+
+        $this->assertSame([$d->id, $a->id, $b->id, $c->id], $this->order($product), 'last image dropped first');
+        $this->assertSame([0, 1, 2, 3], $product->images()->pluck('sort_order')->all());
+    }
+
+    public function test_reorder_ignores_foreign_ids_and_keeps_images_left_out(): void
+    {
+        $product = Product::factory()->create();
+        [$a, $b, $c] = $this->images($product, 3);
+        [$foreign] = $this->images(Product::factory()->create(), 1);
+
+        Livewire::test(ProductEditor::class, ['product' => $product])
+            ->call('reorderImages', [$c->id, $foreign->id, $a->id]);
+
+        $this->assertSame([$c->id, $a->id, $b->id], $this->order($product), 'unlisted image keeps its place after the listed ones');
+        $this->assertSame(0, $foreign->fresh()->sort_order, 'another product\'s image is untouched');
+    }
+
+    public function test_make_first_moves_an_image_to_the_front(): void
+    {
+        $product = Product::factory()->create();
+        [$a, $b, $c] = $this->images($product, 3);
+
+        Livewire::test(ProductEditor::class, ['product' => $product])->call('moveImageToFront', $c->id);
+
+        $this->assertSame([$c->id, $a->id, $b->id], $this->order($product));
     }
 }

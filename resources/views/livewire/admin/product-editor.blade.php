@@ -168,16 +168,41 @@
                 </div>
             </form>
 
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @if ($product->images->count() > 1)
+                <p class="mb-3 text-xs text-muted">Drag a photo to change the order (the first photo is the main one), or use the arrows and "Make first".</p>
+            @endif
+            {{-- Drag and drop: the photo is the handle (so inputs and selects in the card still work); the
+                 grid previews the new order while dragging and saves it in one call on drop. --}}
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                 x-data="{
+                     dragging: null, armed: null, before: '',
+                     ids() { return [...this.$root.querySelectorAll('[data-image-id]')].map(el => +el.dataset.imageId) },
+                     start(e) { this.dragging = e.currentTarget; this.before = this.ids().join(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', this.dragging.dataset.imageId); this.dragging.classList.add('opacity-40') },
+                     over(e) {
+                         const card = e.target.closest('[data-image-id]');
+                         if (! this.dragging || ! card || card === this.dragging) return;
+                         const r = card.getBoundingClientRect();
+                         card.parentNode.insertBefore(this.dragging, e.clientX - r.left > r.width / 2 ? card.nextSibling : card);
+                     },
+                     end() {
+                         if (! this.dragging) return;
+                         this.dragging.classList.remove('opacity-40'); this.dragging = null; this.armed = null;
+                         const ids = this.ids();
+                         if (ids.join() !== this.before) this.$wire.reorderImages(ids);
+                     },
+                 }"
+                 @dragover.prevent="over($event)" @drop.prevent @mouseup.window="armed = null">
                 @forelse ($product->images as $img)
                     @php
                         // Uploads are processed during the request; still "processing" after a minute means it was interrupted.
                         $stalled = $img->status === 'processing' && $img->updated_at?->lt(now()->subMinute());
                         $canProcess = $img->source === 'upload' && $img->original_path && ($img->status === 'failed' || $stalled);
                     @endphp
-                    <div class="rounded-sm border {{ $img->status === 'pending_review' ? 'border-warning' : ($img->status === 'failed' ? 'border-danger' : 'border-border') }} p-3 text-xs" wire:key="img-{{ $img->id }}">
-                        <div class="relative aspect-[4/5] overflow-hidden rounded-sm bg-elevated">
-                            @if ($img->path)<img src="{{ $img->adminUrl() }}" alt="{{ $img->alt }}" class="h-full w-full object-cover" loading="lazy">
+                    <div class="rounded-sm border {{ $img->status === 'pending_review' ? 'border-warning' : ($img->status === 'failed' ? 'border-danger' : 'border-border') }} p-3 text-xs transition-opacity" wire:key="img-{{ $img->id }}"
+                         data-image-id="{{ $img->id }}" :draggable="armed === {{ $img->id }}" @dragstart="start($event)" @dragend="end()">
+                        <div class="relative aspect-[4/5] cursor-grab overflow-hidden rounded-sm bg-elevated active:cursor-grabbing" @mousedown="armed = {{ $img->id }}" title="Drag to reorder">
+                            <span class="absolute bottom-2 left-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white">{{ $loop->first ? '1 · Main' : $loop->iteration }}</span>
+                            @if ($img->path)<img src="{{ $img->adminUrl() }}" alt="{{ $img->alt }}" class="h-full w-full object-cover" loading="lazy" draggable="false">
                             @elseif ($img->status === 'failed')<div class="flex h-full items-center justify-center text-danger">Processing failed</div>
                             @else<div class="flex h-full flex-col items-center justify-center gap-2 text-muted"><span class="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true"></span>{{ $stalled ? 'Not finished' : 'Processing…' }}</div>@endif
                             <div class="absolute left-2 top-2 flex flex-wrap gap-1">
@@ -207,6 +232,7 @@
                             @if ($img->path && $img->status !== 'rejected')<button type="button" wire:click="setImageStatus({{ $img->id }}, 'rejected')" class="btn btn-ghost btn-sm">Reject</button>@endif
                             <button type="button" wire:click="moveImage({{ $img->id }}, -1)" class="btn btn-ghost btn-sm" aria-label="Move earlier"><x-icon name="chevron-left" class="h-3 w-3"/></button>
                             <button type="button" wire:click="moveImage({{ $img->id }}, 1)" class="btn btn-ghost btn-sm" aria-label="Move later"><x-icon name="chevron-right" class="h-3 w-3"/></button>
+                            @unless ($loop->first)<button type="button" wire:click="moveImageToFront({{ $img->id }})" class="btn btn-ghost btn-sm">Make first</button>@endunless
                             @if ($provider->isConfigured() && in_array('remove_background', $provider->capabilities()) && $img->source === 'upload' && $img->path)
                                 <button type="button" wire:click="removeBackground({{ $img->id }})" class="btn btn-ghost btn-sm">Remove background</button>
                             @endif

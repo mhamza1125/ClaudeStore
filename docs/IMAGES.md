@@ -12,7 +12,9 @@
 4. Only images with status **approved** appear on the storefront. Uploads are approved by default;
    tick "Upload as draft for review" for retouched or AI-generated images.
 5. Staff can approve, reject, reorder, re-assign to a variant, edit alt text, or delete. Deleting
-   an uploaded image also deletes its private original.
+   an uploaded image also deletes its private original. To reorder, drag a photo by its picture
+   (the new order is saved in one step on drop), use the arrows, or "Make first". The first photo
+   is the main one, shown on listing cards.
 
 ## Protection
 

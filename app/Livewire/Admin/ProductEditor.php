@@ -472,6 +472,28 @@ class ProductEditor extends Component
         }
     }
 
+    /** Drag and drop: saves the whole order in one step. Ids of other products are ignored; images left out keep their order after the listed ones. */
+    public function reorderImages(array $ids): void
+    {
+        $images = ProductImage::query()->where('product_id', $this->productId)->orderBy('sort_order')->orderBy('id')->get()->keyBy('id');
+        $listed = collect($ids)->map(fn ($id) => (int) $id)->unique()->filter(fn ($id) => $images->has($id));
+        $order = $listed->concat($images->keys()->diff($listed))->values();
+
+        DB::transaction(function () use ($order, $images) {
+            foreach ($order as $position => $id) {
+                if ($images[$id]->sort_order !== $position) {
+                    $images[$id]->update(['sort_order' => $position]);
+                }
+            }
+        });
+    }
+
+    public function moveImageToFront(int $imageId): void
+    {
+        $image = $this->image($imageId);
+        $this->reorderImages([$image->id, ...$image->product->images()->pluck('id')->reject(fn ($id) => $id === $image->id)]);
+    }
+
     public function deleteImage(int $imageId, ImageStorage $storage): void
     {
         $image = $this->image($imageId);
