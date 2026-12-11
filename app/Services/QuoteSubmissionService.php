@@ -140,7 +140,7 @@ class QuoteSubmissionService
     {
         try {
             Mail::to($quote->email, $quote->contact_name)->queue(new QuoteRequestReceived($quote));
-            $staff = collect([setting('sales.notification_email'), $quote->assignee?->email])->filter()->unique();
+            $staff = collect([...notification_emails(), $quote->assignee?->email])->filter()->unique();
             if ($staff->isNotEmpty()) {
                 Mail::to($staff->all())->queue(new NewQuoteRequestAlert($quote));
             }

@@ -69,7 +69,14 @@ class SettingsForm extends Component
             's.brand_name' => ['required', 'string', 'max:80'], 's.brand_tagline' => ['nullable', 'string', 'max:160'],
             's.brand_email' => ['required', 'email'], 's.brand_phone' => ['nullable', 'string', 'max:40'], 's.brand_address' => ['nullable', 'string', 'max:255'],
             's.company_intro' => ['nullable', 'string', 'max:600'], 's.company_story' => ['nullable', 'string', 'max:6000'],
-            's.sales_email' => ['nullable', 'email'],
+            's.sales_email' => ['nullable', 'string', 'max:500', function ($attribute, $value, $fail) {
+                $emails = parse_email_list($value, keepInvalid: true);
+                if ($bad = collect($emails)->first(fn ($e) => ! filter_var($e, FILTER_VALIDATE_EMAIL))) {
+                    $fail("\"{$bad}\" is not a valid email address.");
+                } elseif (count($emails) > 5) {
+                    $fail('Enter at most 5 addresses.');
+                }
+            }],
             's.tax_rate' => ['required', 'regex:/^\d{1,2}(\.\d{1,2})?$/'], 's.tax_label' => ['required', 'string', 'max:40'],
             's.shipping_flat' => $money, 's.min_order' => $money,
             's.validity_days' => ['required', 'integer', 'min:1', 'max:365'],
@@ -102,7 +109,7 @@ class SettingsForm extends Component
             'brand.phone' => $s['brand_phone'], 'brand.address' => $s['brand_address'],
             'company.intro' => filled($s['company_intro'] ?? null) ? trim($s['company_intro']) : null,
             'company.story' => filled($s['company_story'] ?? null) ? trim($s['company_story']) : null,
-            'sales.notification_email' => $s['sales_email'] ?: null,
+            'sales.notification_email' => implode(', ', parse_email_list($s['sales_email'])) ?: null,
             'tax.rate_bps' => Money::parsePercentToBps($s['tax_rate']), 'tax.label' => $s['tax_label'], 'tax.on_shipping' => (bool) $s['tax_on_shipping'],
             'shipping.flat_cents' => Money::parse($s['shipping_flat']) ?? 0, 'order.min_value_cents' => Money::parse($s['min_order']) ?? 0,
             'quote.validity_days' => (int) $s['validity_days'],

@@ -42,7 +42,7 @@ Point the web root at `public/`. Force HTTPS and set `SESSION_SECURE_COOKIE=true
 | `DB_*` | production database credentials (not `root` with an empty password) |
 | `MAIL_MAILER` + `MAIL_HOST`/`PORT`/`USERNAME`/`PASSWORD` | real SMTP. With `log` nothing is delivered: no verification, contact or quote emails |
 | `MAIL_FROM_ADDRESS` | `info@leamate.com` (a domain with SPF/DKIM set up at your mail provider) |
-| `SALES_NOTIFICATION_EMAIL` | inbox for quote requests, contact messages and new-account alerts (default `info@leamate.com`) |
+| `SALES_NOTIFICATION_EMAIL` | staff alert recipients (see docs/ENV.md; default `info@leamate.com`) |
 | `SESSION_SECURE_COOKIE` | `true` (HTTPS only) |
 | `QUEUE_CONNECTION` | `database` (default) or `redis`, with a worker running (see below) |
 | `LOG_LEVEL` | `warning` or `error` |

@@ -47,7 +47,7 @@ runtime in Admin → Settings, which takes precedence over the env default.
 | `MAIL_MAILER` | log | `smtp` in production |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_SCHEME` | — | SMTP credentials from your provider |
 | `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | hello@example.com / APP_NAME | Use a verified sending domain (SPF/DKIM) |
-| `SALES_NOTIFICATION_EMAIL` | info@leamate.com | *Settings.* Receives new RFQs, responses and wholesale applications |
+| `SALES_NOTIFICATION_EMAIL` | info@leamate.com | *Settings* (Admin → Settings → Sales notification emails: up to 5, comma-separated). Each address receives new contact messages, RFQs, quote responses, registrations and wholesale applications |
 
 ## Storage
 

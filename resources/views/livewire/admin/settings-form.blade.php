@@ -39,7 +39,7 @@
         </section>
         <section class="panel grid gap-4 sm:grid-cols-2">
             <h2 class="text-2xl sm:col-span-2">Commercial defaults</h2>
-            <x-field name="s.sales_email" model="s.sales_email" type="email" label="Sales notification email" help="Receives new quote requests and responses." class="sm:col-span-2"/>
+            <x-field name="s.sales_email" model="s.sales_email" label="Sales notification emails" placeholder="you@gmail.com, info@leamate.com" help="Up to 5 addresses, separated by commas. Each one receives every new contact message, quote request, quote acceptance or rejection, registration and wholesale application." class="sm:col-span-2"/>
             <x-field name="s.tax_rate" model="s.tax_rate" label="Flat tax rate (%)"/>
             <x-field name="s.tax_label" model="s.tax_label" label="Tax label" help="e.g. VAT, Sales tax"/>
             <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" class="checkbox" wire:model="s.tax_on_shipping"> Apply tax to shipping</label>

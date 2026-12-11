@@ -286,7 +286,7 @@ class QuoteWorkflow
         });
 
         $quote->refresh();
-        $recipients = collect([setting('sales.notification_email'), $quote->assignee?->email])->filter()->unique();
+        $recipients = collect([...notification_emails(), $quote->assignee?->email])->filter()->unique();
         if ($recipients->isNotEmpty()) {
             try {
                 Mail::to($recipients->all())->queue(new QuoteResponded($quote));

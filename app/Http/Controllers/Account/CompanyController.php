@@ -63,7 +63,7 @@ class CompanyController extends Controller
         ]);
         $company->update($data + ['wholesale_status' => 'pending', 'wholesale_requested_at' => now()]);
 
-        if ($to = setting('sales.notification_email')) {
+        if ($to = notification_emails()) {
             Mail::to($to)->queue(new WholesaleApplicationReceived($company));
         }
 

@@ -62,7 +62,7 @@ class CreateNewUser implements CreatesNewUsers
         });
 
         // New B2B lead: tell the sales team (who may need to approve it).
-        if (app(PriceAccess::class)->enabled() && ($to = setting('sales.notification_email'))) {
+        if (app(PriceAccess::class)->enabled() && ($to = notification_emails())) {
             try {
                 Mail::to($to)->queue(new NewCustomerRegistered($user));
             } catch (\Throwable $e) {

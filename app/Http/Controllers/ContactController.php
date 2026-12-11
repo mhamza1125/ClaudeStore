@@ -33,7 +33,7 @@ class ContactController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        $to = setting('sales.notification_email') ?: setting('brand.email');
+        $to = notification_emails() ?: setting('brand.email');
         try {
             Mail::to($to)->queue(new ContactMessageReceived($message));
         } catch (\Throwable $e) {
